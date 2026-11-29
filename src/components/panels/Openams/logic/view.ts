@@ -2025,17 +2025,31 @@ function buildAmsReset(m: Model): ViewAmsReset | null {
         units: [],
         action: null,
     }
-    // After the power-cycle report: each AMS that was online, back or not.
+    // After the power-cycle report: each AMS that was online, back or not, as a
+    // person knows it ("AMS 2 Pro (ams2)", else its family, its name or its id);
+    // once all are back, with its new number when the bridge said.
     if (r.state === ResetState.POWER_CYCLE || r.state === ResetState.DONE) {
         let back = 0
         r.uids.forEach((id, i) => {
             const isBack = ((r.backMask >> i) & 1) === 1
             if (isBack) back++
-            out.units.push({
-                id,
-                back: isBack,
-                text: format(isBack ? 'AMS_RESET_UNIT_BACK' : 'AMS_RESET_UNIT_WAITING', { id }, RESET_UNIT),
-            })
+            const name = r.names[i] ?? ''
+            const family = r.families[i] ?? ''
+            const unit =
+                name && family
+                    ? format('AMS_RESET_UNIT_LABEL', { family, name }, RESET_UNIT)
+                    : copy(family || name || id, RESET_UNIT)
+            const after = r.indexAfter[i] ?? -1
+            const before = r.indexBefore[i] ?? -1
+            const text =
+                r.state === ResetState.DONE && after >= 0
+                    ? format(
+                          before >= 0 ? 'AMS_RESET_UNIT_NUMBER' : 'AMS_RESET_UNIT_NUMBER_NEW',
+                          { unit, new: after, old: before },
+                          RESET_UNIT
+                      )
+                    : format(isBack ? 'AMS_RESET_UNIT_BACK' : 'AMS_RESET_UNIT_WAITING', { unit }, RESET_UNIT)
+            out.units.push({ id, back: isBack, text })
         })
         if (r.state === ResetState.POWER_CYCLE && out.units.length > 0) {
             out.progress = format('AMS_RESET_PROGRESS', { back, total: out.units.length }, RESET_PROGRESS)

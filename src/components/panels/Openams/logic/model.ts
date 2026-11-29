@@ -56,6 +56,8 @@ const TC_STEP = 24 // tc_step: MMU_TEXT_LEN
 const TC_REASON = 256 // tc_reason: MMU_TC_REASON_LEN, a Klipper error message whole up to 255 bytes
 export const RESET_MAX_UNITS = MAX_UNITS // MMU_RESET_MAX_UNITS (the web and the tests)
 export const RESET_REASON = 128 // MMU_RESET_REASON_LEN
+const RESET_NAME = 16 // MMU_RESET_NAME_LEN
+const RESET_FAMILY = 12 // MMU_RESET_FAMILY_LEN
 const COMMAND = 32 // MMU_COMMAND_LEN: an advertised G-code word with its NUL
 const SPOOL_MATERIAL = 12
 const SPOOL_VENDOR = 16
@@ -374,6 +376,12 @@ export interface AmsReset {
     uids: string[]
     /** Bit i: uids[i] is back. */
     backMask: number
+    /** What a person knows of uids[i] (`ams_reset.units`): its oams.cfg name and
+     *  its family ('' when not known), its number before and after (-1). */
+    names: string[]
+    families: string[]
+    indexBefore: number[]
+    indexAfter: number[]
     /** Why it was refused or failed; '' otherwise. */
     reason: string
 }
@@ -491,7 +499,17 @@ function settingsDefaults(): Settings {
 }
 
 function amsResetIdle(): AmsReset {
-    return { state: ResetState.IDLE, available: false, uids: [], backMask: 0, reason: '' }
+    return {
+        state: ResetState.IDLE,
+        available: false,
+        uids: [],
+        backMask: 0,
+        reason: '',
+        names: [],
+        families: [],
+        indexBefore: [],
+        indexAfter: [],
+    }
 }
 
 /** A model with nothing known (status_map_reset()). */
@@ -1801,6 +1819,11 @@ export function applyAmsReset(m: Model, obj: unknown): void {
     if (typeof obj.available === 'boolean') r.available = obj.available
     const reason = jstring(obj, 'reason')
     if (reason !== null) r.reason = cut(reason, RESET_REASON)
+    const known = isObject(obj.units) ? obj.units : null
+    const index = (entry: Json, key: string): number => {
+        const v = entry[key]
+        return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 32767 ? v : -1
+    }
     const units = (list: unknown, back: boolean): void => {
         if (!Array.isArray(list)) return
         for (const e of list) {
@@ -1808,6 +1831,13 @@ export function applyAmsReset(m: Model, obj: unknown): void {
             if (typeof e !== 'string' || !/^[0-9a-f]{12}$/.test(e)) continue
             if (back) r.backMask |= 1 << r.uids.length
             r.uids.push(e)
+            const entry = known !== null && isObject(known[e]) ? (known[e] as Json) : null
+            const name = entry ? jstring(entry, 'name') : null
+            const family = entry ? jstring(entry, 'family') : null
+            r.names.push(name === null ? '' : cut(name, RESET_NAME))
+            r.families.push(family === null ? '' : cut(family, RESET_FAMILY))
+            r.indexBefore.push(entry ? index(entry, 'index_before') : -1)
+            r.indexAfter.push(entry ? index(entry, 'index_after') : -1)
         }
     }
     units(obj.units_back, true)

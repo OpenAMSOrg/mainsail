@@ -434,14 +434,19 @@ export const STR_en = {
     AMS_RESET_POWER_CYCLE:
         'Every AMS is offline. Switch each one off and on again, one at a time, in the order you want them numbered.',
     AMS_RESET_PROGRESS: '{back} of {total} AMS back',
-    AMS_RESET_UNIT_BACK: '{id}: back',
-    AMS_RESET_UNIT_WAITING: '{id}: not back yet',
+    AMS_RESET_UNIT_LABEL: '{family} ({name})',
+    AMS_RESET_UNIT_BACK: '{unit}: back',
+    AMS_RESET_UNIT_WAITING: '{unit}: not back yet',
+    AMS_RESET_UNIT_NUMBER: '{unit}: number {new} (was {old})',
+    AMS_RESET_UNIT_NUMBER_NEW: '{unit}: number {new}',
     AMS_RESET_DONE: 'Every AMS is back. Restart Klipper to connect to them.',
     ACTION_KLIPPER_RESTART: 'Restart Klipper (FIRMWARE_RESTART)',
     AMS_RESET_REFUSED: 'Not reset: {reason}',
     AMS_RESET_FAILED: 'The reset did not finish: {reason}',
     REASON_AMS_RESET_PRINT: 'Not while a print is running or paused',
     REASON_AMS_RESET_RUNNING: 'A reset is already running',
+    AMS_RESET_DEVICE_NOTE:
+        'Klipper stops while the AMS are offline, and this display may stop updating. Once every AMS is back, restart Klipper (FIRMWARE RESTART in Mainsail).',
 } as const
 
 export type StrId = keyof typeof STR_en
@@ -5006,14 +5011,19 @@ export const STR_qps: Partial<Record<StrId, string>> = {
     AMS_RESET_POWER_CYCLE:
         '[Éṽéŕý ÁṀŠ íš ôƒƒļíñé. Šŵíťçĥ éáçĥ ôñé ôƒƒ áñď ôñ áğáíñ, ôñé áť á ťíɱé, íñ ťĥé ôŕďéŕ ýôú ŵáñť ťĥéɱ ñúɱƀéŕéď.………………………………………………………………………………………………………………]',
     AMS_RESET_PROGRESS: '[{back} ôƒ {total} ÁṀŠ ƀáçķ…………………………]',
-    AMS_RESET_UNIT_BACK: '[{id}: ƀáçķ…………]',
-    AMS_RESET_UNIT_WAITING: '[{id}: ñôť ƀáçķ ýéť…………………]',
+    AMS_RESET_UNIT_LABEL: '[{family} ({name})………………]',
+    AMS_RESET_UNIT_BACK: '[{unit}: ƀáçķ…………]',
+    AMS_RESET_UNIT_WAITING: '[{unit}: ñôť ƀáçķ ýéť……………………]',
+    AMS_RESET_UNIT_NUMBER: '[{unit}: ñúɱƀéŕ {new} (ŵáš {old})………………………………]',
+    AMS_RESET_UNIT_NUMBER_NEW: '[{unit}: ñúɱƀéŕ {new}……………………]',
     AMS_RESET_DONE: '[Éṽéŕý ÁṀŠ íš ƀáçķ. Ŕéšťáŕť Ķļíƥƥéŕ ťô çôññéçť ťô ťĥéɱ.………………………………………………………]',
     ACTION_KLIPPER_RESTART: '[Ŕéšťáŕť Ķļíƥƥéŕ (ƑÍŔṀŴÁŔÉ_ŔÉŠŤÁŔŤ)…………………………………]',
     AMS_RESET_REFUSED: '[Ñôť ŕéšéť: {reason}…………………]',
     AMS_RESET_FAILED: '[Ťĥé ŕéšéť ďíď ñôť ƒíñíšĥ: {reason}…………………………………]',
     REASON_AMS_RESET_PRINT: '[Ñôť ŵĥíļé á ƥŕíñť íš ŕúññíñğ ôŕ ƥáúšéď………………………………………]',
     REASON_AMS_RESET_RUNNING: '[Á ŕéšéť íš áļŕéáďý ŕúññíñğ…………………………]',
+    AMS_RESET_DEVICE_NOTE:
+        '[Ķļíƥƥéŕ šťôƥš ŵĥíļé ťĥé ÁṀŠ áŕé ôƒƒļíñé, áñď ťĥíš ďíšƥļáý ɱáý šťôƥ úƥďáťíñğ. Ôñçé éṽéŕý ÁṀŠ íš ƀáçķ, ŕéšťáŕť Ķļíƥƥéŕ (ƑÍŔṀŴÁŔÉ ŔÉŠŤÁŔŤ íñ Ṁáíñšáíļ).……………………………………………………………………………………………………………………………………………………………]',
 }
 
 /** Case forms, by language: [base id, case, text] (see strings.ts format()). */
