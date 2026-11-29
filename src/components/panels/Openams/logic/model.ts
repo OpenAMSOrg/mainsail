@@ -54,6 +54,8 @@ const ERROR_ACT = 16
 const TC_GROUP = GROUP_NAME // the toolhead's tc_group: MMU_GROUP_NAME_LEN
 const TC_STEP = 24 // tc_step: MMU_TEXT_LEN
 const TC_REASON = 256 // tc_reason: MMU_TC_REASON_LEN, a Klipper error message whole up to 255 bytes
+export const RESET_MAX_UNITS = MAX_UNITS // MMU_RESET_MAX_UNITS (the web and the tests)
+export const RESET_REASON = 128 // MMU_RESET_REASON_LEN
 const COMMAND = 32 // MMU_COMMAND_LEN: an advertised G-code word with its NUL
 const SPOOL_MATERIAL = 12
 const SPOOL_VENDOR = 16
@@ -352,12 +354,39 @@ export function actionResult(m: Model, kind: ActionKind, ok: boolean, message: s
     if (kind === m.actionPendingKind) m.actionPendingKind = ActionKind.OTHER
 }
 
+/** The AMS numbering reset's state (mmu_reset_state_t). */
+export const ResetState = {
+    IDLE: 0,
+    RUNNING: 1,
+    POWER_CYCLE: 2,
+    DONE: 3,
+    REFUSED: 4,
+    FAILED: 5,
+} as const
+export const RESET_STATES = ['idle', 'running', 'power_cycle', 'done', 'refused', 'failed'] as const
+
+/** `oams_manager.ams_reset` (C2 4.11, mmu_ams_reset_t): the AMS numbering reset
+ *  behind a Cortex Bridge, every AMS at once. */
+export interface AmsReset {
+    state: number
+    available: boolean
+    /** The AMS ids that were online when it started: back first, then missing. */
+    uids: string[]
+    /** Bit i: uids[i] is back. */
+    backMask: number
+    /** Why it was refused or failed; '' otherwise. */
+    reason: string
+}
+
 export interface Model {
     units: Unit[]
     toolheads: Toolhead[]
     groups: Group[]
     spools: SpoolEntry[]
     settings: Settings
+    amsReset: AmsReset
+    /** print_stats.state is "printing" or "paused". */
+    printActive: boolean
     spoolmanOnline: boolean
     /** The component can edit a bay's spool (`edit` in its status). */
     spoolmanEdit: boolean
@@ -461,6 +490,10 @@ function settingsDefaults(): Settings {
     }
 }
 
+function amsResetIdle(): AmsReset {
+    return { state: ResetState.IDLE, available: false, uids: [], backMask: 0, reason: '' }
+}
+
 /** A model with nothing known (status_map_reset()). */
 export function newModel(): Model {
     return {
@@ -469,6 +502,8 @@ export function newModel(): Model {
         groups: [],
         spools: [],
         settings: settingsDefaults(),
+        amsReset: amsResetIdle(),
+        printActive: false,
         spoolmanOnline: false,
         spoolmanEdit: false,
         spoolmanStop: false,
@@ -1753,11 +1788,39 @@ export function applyCommands(m: Model, commands: unknown): void {
     m.cmdAbandon = word('abandon')
 }
 
-/** `print_stats`: only the file name is read. */
+/** `oams_manager.ams_reset` (status_map_apply_ams_reset()): the reset's state,
+ *  its reason, the AMS back and missing (bridge port ids, 12 hex digits), and
+ *  whether the bridge can reset. Anything but an object leaves it idle. */
+export function applyAmsReset(m: Model, obj: unknown): void {
+    const r = amsResetIdle()
+    m.amsReset = r
+    if (!isObject(obj)) return
+    const state = jstring(obj, 'state')
+    const i = state === null ? -1 : (RESET_STATES as readonly string[]).indexOf(state)
+    if (i >= 0) r.state = i
+    if (typeof obj.available === 'boolean') r.available = obj.available
+    const reason = jstring(obj, 'reason')
+    if (reason !== null) r.reason = cut(reason, RESET_REASON)
+    const units = (list: unknown, back: boolean): void => {
+        if (!Array.isArray(list)) return
+        for (const e of list) {
+            if (r.uids.length >= RESET_MAX_UNITS) return
+            if (typeof e !== 'string' || !/^[0-9a-f]{12}$/.test(e)) continue
+            if (back) r.backMask |= 1 << r.uids.length
+            r.uids.push(e)
+        }
+    }
+    units(obj.units_back, true)
+    units(obj.units_missing, false)
+}
+
+/** `print_stats`: the file name, and whether a print is running or paused. */
 export function applyPrintStats(m: Model, obj: unknown): boolean {
     if (!isObject(obj)) return false
     const fn = jstring(obj, 'filename')
     if (fn !== null) m.printFilename = cut(fn, 128)
+    const st = jstring(obj, 'state')
+    if (st !== null) m.printActive = st === 'printing' || st === 'paused'
     refreshThis(m)
     return true
 }

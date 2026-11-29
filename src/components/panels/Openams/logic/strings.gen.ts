@@ -423,6 +423,25 @@ export const STR_en = {
     SETTING_4_NOTE: "Push the spool's pressure advance to the printer on load",
     SETTING_5_TITLE: 'Language',
     SETTING_5_NOTE: 'The language of this panel and of the display',
+    AMS_RESET_TITLE: 'AMS numbering',
+    AMS_RESET_NOTE: 'Number every AMS again, from the lowest free number.',
+    ACTION_AMS_RESET: 'Reset AMS IDs',
+    AMS_RESET_CONFIRM_TITLE: 'Reset AMS IDs?',
+    AMS_RESET_CONFIRM_TEXT:
+        'This resets every AMS at once: they share one daisy-chained cable. Each AMS goes offline until you switch it off and on again. Switch them on one at a time, waiting for each to come back, in the order you want them numbered.',
+    AMS_RESET_CONFIRM_OK: 'Reset all',
+    AMS_RESET_RUNNING: 'Resetting the AMS numbering. Every AMS goes offline in a few seconds.',
+    AMS_RESET_POWER_CYCLE:
+        'Every AMS is offline. Switch each one off and on again, one at a time, in the order you want them numbered.',
+    AMS_RESET_PROGRESS: '{back} of {total} AMS back',
+    AMS_RESET_UNIT_BACK: '{id}: back',
+    AMS_RESET_UNIT_WAITING: '{id}: not back yet',
+    AMS_RESET_DONE: 'Every AMS is back. Restart Klipper to connect to them.',
+    ACTION_KLIPPER_RESTART: 'Restart Klipper (FIRMWARE_RESTART)',
+    AMS_RESET_REFUSED: 'Not reset: {reason}',
+    AMS_RESET_FAILED: 'The reset did not finish: {reason}',
+    REASON_AMS_RESET_PRINT: 'Not while a print is running or paused',
+    REASON_AMS_RESET_RUNNING: 'A reset is already running',
 } as const
 
 export type StrId = keyof typeof STR_en
@@ -4975,6 +4994,26 @@ export const STR_qps: Partial<Record<StrId, string>> = {
     SETTING_4_NOTE: "[Ƥúšĥ ťĥé šƥôôļ'š ƥŕéššúŕé áďṽáñçé ťô ťĥé ƥŕíñťéŕ ôñ ļôáď…………………………………………………………]",
     SETTING_5_TITLE: '[Ĺáñğúáğé………]',
     SETTING_5_NOTE: '[Ťĥé ļáñğúáğé ôƒ ťĥíš ƥáñéļ áñď ôƒ ťĥé ďíšƥļáý………………………………………………]',
+    AMS_RESET_TITLE: '[ÁṀŠ ñúɱƀéŕíñğ……………]',
+    AMS_RESET_NOTE: '[Ñúɱƀéŕ éṽéŕý ÁṀŠ áğáíñ, ƒŕôɱ ťĥé ļôŵéšť ƒŕéé ñúɱƀéŕ.……………………………………………………]',
+    ACTION_AMS_RESET: '[Ŕéšéť ÁṀŠ ÍĎš……………]',
+    AMS_RESET_CONFIRM_TITLE: '[Ŕéšéť ÁṀŠ ÍĎš?……………]',
+    AMS_RESET_CONFIRM_TEXT:
+        '[Ťĥíš ŕéšéťš éṽéŕý ÁṀŠ áť ôñçé: ťĥéý šĥáŕé ôñé ďáíšý-çĥáíñéď çáƀļé. Éáçĥ ÁṀŠ ğôéš ôƒƒļíñé úñťíļ ýôú šŵíťçĥ íť ôƒƒ áñď ôñ áğáíñ. Šŵíťçĥ ťĥéɱ ôñ ôñé áť á ťíɱé, ŵáíťíñğ ƒôŕ éáçĥ ťô çôɱé ƀáçķ, íñ ťĥé ôŕďéŕ ýôú ŵáñť ťĥéɱ ñúɱƀéŕéď.……………………………………………………………………………………………………………………………………………………………………………………………………………………………………………]',
+    AMS_RESET_CONFIRM_OK: '[Ŕéšéť áļļ………]',
+    AMS_RESET_RUNNING:
+        '[Ŕéšéťťíñğ ťĥé ÁṀŠ ñúɱƀéŕíñğ. Éṽéŕý ÁṀŠ ğôéš ôƒƒļíñé íñ á ƒéŵ šéçôñďš.………………………………………………………………………]',
+    AMS_RESET_POWER_CYCLE:
+        '[Éṽéŕý ÁṀŠ íš ôƒƒļíñé. Šŵíťçĥ éáçĥ ôñé ôƒƒ áñď ôñ áğáíñ, ôñé áť á ťíɱé, íñ ťĥé ôŕďéŕ ýôú ŵáñť ťĥéɱ ñúɱƀéŕéď.………………………………………………………………………………………………………………]',
+    AMS_RESET_PROGRESS: '[{back} ôƒ {total} ÁṀŠ ƀáçķ…………………………]',
+    AMS_RESET_UNIT_BACK: '[{id}: ƀáçķ…………]',
+    AMS_RESET_UNIT_WAITING: '[{id}: ñôť ƀáçķ ýéť…………………]',
+    AMS_RESET_DONE: '[Éṽéŕý ÁṀŠ íš ƀáçķ. Ŕéšťáŕť Ķļíƥƥéŕ ťô çôññéçť ťô ťĥéɱ.………………………………………………………]',
+    ACTION_KLIPPER_RESTART: '[Ŕéšťáŕť Ķļíƥƥéŕ (ƑÍŔṀŴÁŔÉ_ŔÉŠŤÁŔŤ)…………………………………]',
+    AMS_RESET_REFUSED: '[Ñôť ŕéšéť: {reason}…………………]',
+    AMS_RESET_FAILED: '[Ťĥé ŕéšéť ďíď ñôť ƒíñíšĥ: {reason}…………………………………]',
+    REASON_AMS_RESET_PRINT: '[Ñôť ŵĥíļé á ƥŕíñť íš ŕúññíñğ ôŕ ƥáúšéď………………………………………]',
+    REASON_AMS_RESET_RUNNING: '[Á ŕéšéť íš áļŕéáďý ŕúññíñğ…………………………]',
 }
 
 /** Case forms, by language: [base id, case, text] (see strings.ts format()). */

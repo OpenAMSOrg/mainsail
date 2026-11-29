@@ -311,6 +311,29 @@ export interface ViewSetting {
     selected: number
 }
 
+/** One AMS after the reset's power-cycle report. */
+export interface ViewResetUnit {
+    /** The AMS's bridge port id (12 hex digits, `/dev/oams/<id>`). */
+    id: string
+    /** "<id>: back" or "<id>: not back yet". */
+    text: string
+    back: boolean
+}
+
+/** The AMS numbering reset (C2 4.11), every AMS behind a Cortex Bridge at
+ *  once; null while it is not offered and none runs. */
+export interface ViewAmsReset {
+    state: 'idle' | 'running' | 'power_cycle' | 'done' | 'refused' | 'failed'
+    title: string
+    /** The line for this state: the note, the step, the reason. */
+    text: string
+    /** "2 of 3 AMS back" while the AMS come back; '' otherwise. */
+    progress: string
+    units: ViewResetUnit[]
+    /** Reset AMS IDs (with its confirm), or Restart Klipper once every AMS is back. */
+    action: ViewAction | null
+}
+
 /** The panel's own chrome strings. */
 export interface ViewLabels {
     alerts: string
@@ -348,6 +371,7 @@ export interface View {
     labels: ViewLabels
     spoolman: { online: boolean; pending: string[] }
     settings: ViewSetting[]
+    ams_reset: ViewAmsReset | null
 }
 
 /** Where an action line goes. */

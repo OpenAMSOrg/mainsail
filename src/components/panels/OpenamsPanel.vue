@@ -1,12 +1,28 @@
 <template>
     <panel
-        v-if="klipperReadyForGui"
+        v-if="klipperReadyForGui || (socketIsConnected && resetShown)"
         :title="$t('Panels.OpenamsPanel.Headline')"
         :icon="openamsIconLogo"
         :collapsible="true"
         card-class="openams-control-panel">
+        <template #buttons>
+            <v-btn
+                icon
+                tile
+                :popovertarget="settingsAnchor"
+                data-popover-invoker="settings"
+                :title="settingsLabel"
+                :aria-label="settingsLabel">
+                <v-icon>{{ mdiCog }}</v-icon>
+            </v-btn>
+        </template>
         <v-card-text class="pt-1">
-            <openams-view :logic="adapter.logic" :language="language" theme="host" @request="onRequest" />
+            <openams-view
+                :logic="adapter.logic"
+                :language="language"
+                theme="host"
+                :settings-anchor="settingsAnchor"
+                @request="onRequest" />
         </v-card-text>
     </panel>
 </template>
@@ -15,10 +31,12 @@ import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import { EventBus } from '@/plugins/eventBus'
 import { OpenamsAdapter, OPENAMS_SPOOLMAN_STATUS, panelLanguage } from './Openams/adapter'
+import { mdiCog } from '@mdi/js'
 import { openamsIconLogo } from './Openams/logo'
+import { newAnchor } from './Openams/popover'
 import type { OpenamsStoreState } from './Openams/adapter'
 import OpenamsView from './Openams/components/OpenamsView.vue'
-import type { ActionResult } from './Openams/logic'
+import type { ActionResult, View } from './Openams/logic'
 
 /** The words of a refused call: Mainsail's socket rejects with the JSON-RPC
  *  error, `{ code, message }`. */
@@ -32,13 +50,26 @@ function errorMessage(error: unknown): string {
 @Component({ components: { OpenamsView } })
 export default class OpenamsPanel extends Mixins(BaseMixin) {
     openamsIconLogo = openamsIconLogo
+    mdiCog = mdiCog
 
     adapter = new OpenamsAdapter()
 
+    /** The panel's settings, behind the cog in its header: the host's settings
+     *  and the AMS numbering reset (the popover is OpenamsView's own). */
+    readonly settingsAnchor = newAnchor()
+    settingsLabel = ''
+    /** An AMS numbering reset runs or waits for Klipper's restart: Klipper is
+     *  shut down meanwhile (it lost every AMS), and the panel stays to show the
+     *  reset's progress and its Restart Klipper. */
+    resetShown = false
+
     private unwatch: (() => void) | null = null
+    private unview: (() => void) | null = null
     private onSpoolmanStatus: ((payload: unknown) => void) | null = null
 
     mounted() {
+        this.onView(this.adapter.logic.view())
+        this.unview = this.adapter.logic.subscribe((view: View) => this.onView(view))
         this.unwatch = this.$watch(
             () => this.openamsStoreState,
             () => this.feed(),
@@ -52,6 +83,7 @@ export default class OpenamsPanel extends Mixins(BaseMixin) {
     }
 
     beforeDestroy() {
+        this.unview?.()
         this.unwatch?.()
         if (this.onSpoolmanStatus) EventBus.$off(OPENAMS_SPOOLMAN_STATUS, this.onSpoolmanStatus)
     }
@@ -157,6 +189,12 @@ export default class OpenamsPanel extends Mixins(BaseMixin) {
 
     feed() {
         this.adapter.feedStore(this.openamsStoreState)
+    }
+
+    onView(view: View) {
+        const state = view.ams_reset?.state
+        this.resetShown = state === 'running' || state === 'power_cycle' || state === 'done'
+        this.settingsLabel = view.labels.settings
     }
 
     async requestComponentStatus() {

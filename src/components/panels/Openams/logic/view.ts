@@ -38,6 +38,9 @@ import {
     slotId,
     toolShortfall,
     alertBadgeExpired,
+    RESET_REASON,
+    RESET_STATES,
+    ResetState,
 } from './model'
 import type { Alert, Model, Slot, Toolhead, Unit } from './model'
 import { AlertKind } from './model'
@@ -78,6 +81,7 @@ import type {
     ViewAlert,
     ViewAlertGroup,
     ViewGroup,
+    ViewAmsReset,
     ViewGroupMember,
     ViewSetting,
     ViewTagRead,
@@ -1980,6 +1984,95 @@ function buildSetting(m: Model, i: number): ViewSetting {
     }
 }
 
+const RESET_TEXT = RESET_REASON + 256 // VIEW_RESET_TEXT_LEN
+const RESET_UNIT = 96 // VIEW_RESET_UNIT_LEN
+const RESET_PROGRESS = 96 // VIEW_RESET_PROGRESS_LEN
+
+/** The AMS numbering reset (view_ams_reset()): offered while the bridge can
+ *  reset and no print is running or paused, and shown while a reset runs or
+ *  has ended. */
+function buildAmsReset(m: Model): ViewAmsReset | null {
+    const r = m.amsReset
+    const may = r.available && !m.printActive
+    if (r.state > ResetState.FAILED || (r.state === ResetState.IDLE && !may)) return null
+    let text: string
+    switch (r.state) {
+        case ResetState.RUNNING:
+            text = copy(str('AMS_RESET_RUNNING'), RESET_TEXT)
+            break
+        case ResetState.POWER_CYCLE:
+            text = copy(str('AMS_RESET_POWER_CYCLE'), RESET_TEXT)
+            break
+        case ResetState.DONE:
+            text = copy(str('AMS_RESET_DONE'), RESET_TEXT)
+            break
+        case ResetState.REFUSED:
+        case ResetState.FAILED:
+            text = format(
+                r.state === ResetState.REFUSED ? 'AMS_RESET_REFUSED' : 'AMS_RESET_FAILED',
+                { reason: r.reason },
+                RESET_TEXT
+            )
+            break
+        default:
+            text = copy(str('AMS_RESET_NOTE'), RESET_TEXT)
+    }
+    const out: ViewAmsReset = {
+        state: RESET_STATES[r.state],
+        title: str('AMS_RESET_TITLE'),
+        text,
+        progress: '',
+        units: [],
+        action: null,
+    }
+    // After the power-cycle report: each AMS that was online, back or not.
+    if (r.state === ResetState.POWER_CYCLE || r.state === ResetState.DONE) {
+        let back = 0
+        r.uids.forEach((id, i) => {
+            const isBack = ((r.backMask >> i) & 1) === 1
+            if (isBack) back++
+            out.units.push({
+                id,
+                back: isBack,
+                text: format(isBack ? 'AMS_RESET_UNIT_BACK' : 'AMS_RESET_UNIT_WAITING', { id }, RESET_UNIT),
+            })
+        })
+        if (r.state === ResetState.POWER_CYCLE && out.units.length > 0) {
+            out.progress = format('AMS_RESET_PROGRESS', { back, total: out.units.length }, RESET_PROGRESS)
+        }
+    }
+    const action = (id: string, label: string, line: string, style: ActionStyle): ViewAction => {
+        const a: ViewAction = {
+            id,
+            label,
+            line,
+            enabled: false,
+            reason: '',
+            style,
+            target: 'tile',
+            confirm: null,
+            form: null,
+        }
+        check(a, line, m)
+        return a
+    }
+    if (r.state === ResetState.DONE) {
+        out.action = action('klipper_restart', str('ACTION_KLIPPER_RESTART'), 'klipper restart', 'normal')
+    } else if (
+        may &&
+        (r.state === ResetState.IDLE || r.state === ResetState.REFUSED || r.state === ResetState.FAILED)
+    ) {
+        const a = action('ams_reset', str('ACTION_AMS_RESET'), 'ams reset', 'danger')
+        a.confirm = {
+            title: str('AMS_RESET_CONFIRM_TITLE'),
+            text: str('AMS_RESET_CONFIRM_TEXT'),
+            ok_label: str('AMS_RESET_CONFIRM_OK'),
+        }
+        out.action = a
+    }
+    return out
+}
+
 /** The whole panel tree (view_json()): what a renderer draws. */
 export function buildView(m: Model): View {
     // The panel's own alerts: the history entries that belong to no unit and no
@@ -2035,6 +2128,7 @@ export function buildView(m: Model): View {
         },
         spoolman: { online: m.spoolmanOnline, pending },
         settings: SETTING_KEYS.map((_, i) => buildSetting(m, i)),
+        ams_reset: buildAmsReset(m),
     }
 }
 

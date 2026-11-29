@@ -16,6 +16,7 @@ import { cut, jsonEqual } from './cstr'
 import {
     actionResult,
     ActionKind,
+    applyAmsReset,
     applyCommands,
     applyComponentStatus,
     applyLanes,
@@ -180,6 +181,7 @@ export class OpenamsLogic implements Core {
             if (isObject(copy.lanes_by_fps)) applyLanes(m, copy.lanes_by_fps)
             // absent on an older host: then no retry word, and no Retry
             applyCommands(m, copy.commands)
+            applyAmsReset(m, copy.ams_reset)
         } else if (kind === 'print_stats') {
             applyPrintStats(m, copy)
         }

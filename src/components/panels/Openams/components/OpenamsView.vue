@@ -2,6 +2,14 @@
     <div class="oams-panel panel" :data-theme="theme">
         <panel-bar v-if="theme !== 'host' && view" :view="view" @language="changeLanguage" />
         <div v-if="note" class="notice panel-notice" :class="`tone-${note.tone}`" role="status">{{ note.text }}</div>
+        <ams-reset-card v-if="resetOnTop && view && view.ams_reset" class="panel-reset" :reset="view.ams_reset" />
+        <settings-popover
+            v-if="settingsAnchor && view"
+            :anchor-id="settingsAnchor"
+            name="settings"
+            :heading="view.labels.settings"
+            :view="view"
+            :hide-language="theme === 'host'" />
         <template v-if="view">
             <toolhead-card
                 v-for="toolhead in view.toolheads"
@@ -31,7 +39,9 @@ import { Interactivity, INTERACT, type FormValues } from '../interact'
 // var(--oams-*) resolves to nothing (no surfaces, no status colors).
 import '../tokens.css'
 import ActionDialog from './ActionDialog.vue'
+import AmsResetCard from './AmsResetCard.vue'
 import PanelBar from './PanelBar.vue'
+import SettingsPopover from './SettingsPopover.vue'
 import ToolheadCard from './ToolheadCard.vue'
 import UnitSection from './UnitSection.vue'
 
@@ -59,11 +69,18 @@ export type Theme = 'host' | 'dark' | 'light'
 // The name is spelled out rather than taken from the class: in Mainsail's
 // tree this view and the panel wrapper beside it are both registered, and the
 // wrapper keeps the name OpenamsPanel.
-@Component({ name: 'OpenamsView', components: { ActionDialog, PanelBar, ToolheadCard, UnitSection } })
+@Component({
+    name: 'OpenamsView',
+    components: { ActionDialog, AmsResetCard, PanelBar, SettingsPopover, ToolheadCard, UnitSection },
+})
 export default class OpenamsView extends Vue {
     @Prop({ default: null }) readonly logic!: Core | null
     @Prop({ default: 'host' }) readonly theme!: Theme
     @Prop({ default: null }) readonly language!: string | null
+    /** In a host: the id of the popover its own settings button opens (the
+     *  button carries popovertarget="<id>"), so the settings and the AMS
+     *  numbering reset have a place there too; null for none. */
+    @Prop({ default: null }) readonly settingsAnchor!: string | null
 
     view: View | null = null
     private stop: (() => void) | null = null
@@ -99,6 +116,13 @@ export default class OpenamsView extends Vue {
     @Watch('language')
     onLanguage() {
         this.applyLanguage()
+    }
+
+    /** A reset that runs, has failed, or waits for Klipper's restart shows at
+     *  the top of the panel too, so its progress needs no menu. */
+    get resetOnTop(): boolean {
+        const s = this.view?.ams_reset?.state
+        return s === 'running' || s === 'power_cycle' || s === 'done' || s === 'failed'
     }
 
     /** The one message row: the panel's own transient message while it lasts,
@@ -295,5 +319,13 @@ export default class OpenamsView extends Vue {
 /* An error is red, and says so in words, not only in a color (principle 6). */
 .notice.tone-error {
     color: var(--oams-error);
+}
+
+/* The AMS numbering reset while it runs: a card of the notice's kind. */
+.panel-reset {
+    margin: 0 0 12px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--oams-surface-2);
 }
 </style>

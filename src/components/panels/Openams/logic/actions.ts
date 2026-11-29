@@ -25,6 +25,7 @@ import {
     editMaterialName,
     MATERIAL_OTHER,
     materialText,
+    ResetState,
     textCiEqual,
     Sev,
     SlotState,
@@ -610,6 +611,20 @@ function dispatch(w: Writer, line: string, m: Model): Mapped {
         return { rc: 1, script: '' }
     }
 
+    // The AMS numbering reset (C2 4.11): every AMS behind the bridge at once,
+    // only where the bridge can, with no print running or paused and no reset
+    // already under way.
+    if (line === 'ams reset') {
+        const r = m.amsReset
+        if (!r.available) return refuse(str('REASON_NOT_NOW'))
+        if (m.printActive) return refuse(str('REASON_AMS_RESET_PRINT'))
+        if (r.state === ResetState.RUNNING || r.state === ResetState.POWER_CYCLE) {
+            return refuse(str('REASON_AMS_RESET_RUNNING'))
+        }
+        w.cmd('OAMSM_RESET_AMS_IDS CONFIRM=1')
+        return { rc: 1, script: '' }
+    }
+
     if ((arg = rest(line, 'fault clear_fault')) !== null) {
         const unit = unitFind(m, arg)
         if (unit < 0) return NOT_MINE
@@ -914,6 +929,11 @@ export function actionsRpcMapped(line: string, m: Model): RpcMapped {
         if (r.rc === -1) return { rc: -1, why: r.why }
         if (r.rc === 1) return { rc: 1, method: 'server.openams.stop', params: { lane: r.lane } }
     }
+
+    // `klipper restart` -> printer.firmware_restart: Klipper connects to the AMS
+    // again once they are back after a numbering reset (Klipper itself is shut
+    // down then, and does not answer a G-code script).
+    if (line === 'klipper restart') return { rc: 1, method: 'printer.firmware_restart', params: {} }
 
     if (line === 'spool list') {
         return { rc: 1, method: 'server.spoolman.proxy', params: { request_method: 'GET', path: '/v1/spool' } }

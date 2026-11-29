@@ -1,7 +1,7 @@
 <template>
     <div :id="anchorId" ref="pop" popover="auto" class="oams-pop settings" :data-popover="name">
         <h4 class="pop-head">{{ heading }}</h4>
-        <div v-for="row in view.settings" :key="row.key" class="row" :data-setting="row.key">
+        <div v-for="row in rows" :key="row.key" class="row" :data-setting="row.key">
             <div class="row-head">
                 <span class="row-label">{{ row.label }}</span>
                 <span v-if="!isChoice(row)" class="row-state">{{ state(row) }}</span>
@@ -28,13 +28,15 @@
                 <action-row v-if="row.action_on" :action="row.action_on" />
             </div>
         </div>
+        <ams-reset-card v-if="reset" class="row" :reset="reset" />
     </div>
 </template>
 
 <script lang="ts">
 import { Component, Prop, Vue } from 'vue-property-decorator'
-import type { View, ViewSetting } from '../logic/index'
+import type { View, ViewAmsReset, ViewSetting } from '../logic/index'
 import ActionRow from './ActionRow.vue'
+import AmsResetCard from './AmsResetCard.vue'
 import { findInvoker, followAnchors, place, prePlace } from '../popover'
 
 /** The host's settings, in one popover (UNIFIED_UI.md 7: a settings popover
@@ -45,12 +47,19 @@ import { findInvoker, followAnchors, place, prePlace } from '../popover'
  *  picking one emits `language`, and the panel calls logic.setLanguage() with
  *  the code and draws the view again (PRINCIPLES.md 5: the core composes the
  *  text, so one set of translations serves every renderer). */
-@Component({ components: { ActionRow } })
+@Component({ components: { ActionRow, AmsResetCard } })
 export default class SettingsPopover extends Vue {
     @Prop({ required: true }) readonly anchorId!: string
     @Prop({ required: true }) readonly heading!: string
     @Prop({ required: true }) readonly name!: string
     @Prop({ required: true }) readonly view!: View
+    /** In a host the page's language is the host's (principle 1, we are a
+     *  guest): the language row is left out there. */
+    @Prop({ default: false }) readonly hideLanguage!: boolean
+
+    get rows(): ViewSetting[] {
+        return this.hideLanguage ? this.view.settings.filter((row) => !this.isChoice(row)) : this.view.settings
+    }
 
     mounted() {
         followAnchors()
@@ -64,6 +73,13 @@ export default class SettingsPopover extends Vue {
             invoker?.setAttribute('aria-expanded', String(open))
             if (open) window.requestAnimationFrame(() => place(pop, findInvoker(this.anchorId)))
         })
+    }
+
+    /** The AMS numbering reset, under the settings: the core offers it only
+     *  where the bridge can and no print runs, and shows its progress, each
+     *  AMS back or not, and Restart Klipper at the end. */
+    get reset(): ViewAmsReset | null {
+        return this.view.ams_reset ?? null
     }
 
     /** A choice row is the one with options; the rest are on/off switches. */
