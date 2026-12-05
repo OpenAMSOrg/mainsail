@@ -137,13 +137,17 @@ export default class LaneTile extends Vue {
         const meta = this.$refs.meta as HTMLElement | undefined
         if (!meta) return
         const parts = [meta.querySelector<HTMLElement>('.m-first'), meta.querySelector<HTMLElement>('.low')]
+        const g = meta.querySelector<HTMLElement>('.g')
         for (const part of parts) if (part) part.style.display = ''
+        // Measured with the grams' separator back as well: kept from the last
+        // fit, the line would measure one " · " short, fit, and the next fit
+        // would drop the color name again (it flipped on every update).
+        g?.classList.remove('first')
         for (const part of parts) {
             if (!part || meta.scrollWidth <= meta.clientWidth) continue
             part.style.display = 'none'
         }
         // a part dropped by width alone leaves its separator to the next one
-        const g = meta.querySelector<HTMLElement>('.g')
         if (g) g.classList.toggle('first', !parts[0] || getComputedStyle(parts[0]).display === 'none')
     }
 
