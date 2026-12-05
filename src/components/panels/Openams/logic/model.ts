@@ -165,6 +165,7 @@ export interface Unit {
     dryRemainingMin: number
     powerAdapter: boolean
     hasPowerAdapter: boolean // a boolean `dryer.adapter` was sent (false: unknown, not "missing")
+    unloadFirst: boolean // `dryer.unload`: a loaded lane keeps this unit from drying (absent: false)
     cannotDryReason: string
     readyKnown: boolean // the host sent `ready`; false: nothing is withheld for it
     ready: boolean // false withholds load, unload and calibrate (a unit that only reports)
@@ -589,6 +590,7 @@ function unitGetOrCreate(m: Model, name: string, minSlots: number): Unit | null 
             dryRemainingMin: 0,
             powerAdapter: false,
             hasPowerAdapter: false,
+            unloadFirst: false,
             cannotDryReason: '',
             readyKnown: false,
             ready: true,
@@ -1236,6 +1238,9 @@ function mapDryer(u: Unit, dryer: unknown): void {
         const adapter = dryer.adapter
         u.hasPowerAdapter = typeof adapter === 'boolean'
         if (u.hasPowerAdapter) u.powerAdapter = adapter === true
+        // True while a loaded lane keeps the unit from drying (an AMS 2 Pro); an
+        // older host sends no `unload`: false, today's reason.
+        u.unloadFirst = dryer.unload === true
     } else if (dryer !== undefined) {
         // explicit null (or any non-object): this unit has no dryer
         u.dryState = DryState.IDLE
@@ -1244,6 +1249,7 @@ function mapDryer(u: Unit, dryer: unknown): void {
         u.canDry = false
         u.powerAdapter = false
         u.hasPowerAdapter = false
+        u.unloadFirst = false
     }
 }
 
@@ -1254,6 +1260,16 @@ function stepLabel(name: string, labels: unknown): string {
     if (typeof labels !== 'object' || labels === null) return name
     const label = (labels as Record<string, unknown>)[name]
     return typeof label === 'string' && label !== '' ? label : name
+}
+
+/** Why `act` lacks `dryer_start`: the dryer's power adapter is unplugged, else
+ *  a loaded lane keeps the unit from drying (the host's `dryer.unload`), else
+ *  the unit does not support it. Same order as the C (map_unit_caps,
+ *  actions_dry_reason). */
+export function dryUnlistedKey(u: Unit): 'ALERT_ADAPTER' | 'REASON_UNLOAD_FIRST' | 'REASON_NOT_SUPPORTED' {
+    if (u.hasPowerAdapter && !u.powerAdapter) return 'ALERT_ADAPTER'
+    if (u.unloadFirst) return 'REASON_UNLOAD_FIRST'
+    return 'REASON_NOT_SUPPORTED'
 }
 
 /** The unit's own `ready` and `act`: what the host says the unit can do. Both
@@ -1277,9 +1293,7 @@ function mapUnitCaps(u: Unit, ready: unknown, act: unknown): void {
     }
 
     u.dryUnlisted = u.actKnown && (u.acts & UnitAct.DRYER_START) === 0
-    u.cannotDryReason = u.dryUnlisted
-        ? cut(str(u.hasPowerAdapter && !u.powerAdapter ? 'ALERT_ADAPTER' : 'REASON_NOT_SUPPORTED'), CANNOT_DRY_REASON)
-        : ''
+    u.cannotDryReason = u.dryUnlisted ? cut(str(dryUnlistedKey(u)), CANNOT_DRY_REASON) : ''
 }
 
 /** `lane.stage` is null or [plan, index, failed, detail, labels]: the ordered

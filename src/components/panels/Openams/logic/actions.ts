@@ -13,6 +13,7 @@ import {
     Busy,
     CalState,
     DryState,
+    dryUnlistedKey,
     editDefaults,
     editVendorCount,
     editVendorName,
@@ -229,7 +230,7 @@ export function mayRotate(u: Unit): boolean {
  *  it; any other reason is the host's own words (cannotDryReason).
  *  actions_dry_reason() in the C. */
 export function dryReason(u: Unit): string {
-    if (u.dryUnlisted) return str(u.hasPowerAdapter && !u.powerAdapter ? 'ALERT_ADAPTER' : 'REASON_NOT_SUPPORTED')
+    if (u.dryUnlisted) return str(dryUnlistedKey(u))
     return u.cannotDryReason
 }
 
